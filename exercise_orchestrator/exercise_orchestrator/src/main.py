@@ -162,6 +162,13 @@ def test_analyst():
     print(f"Answer: {result['answer'][:200]}...")
 
 
+def test_intent_classifier():
+    """Test Intent Classifier: sklearn vs LLM."""
+    from intent_classifier import compare
+    llm = get_llm(provider=LLM_PROVIDER, model=LLM_MODEL)
+    compare(llm=llm)
+
+
 def test_financial_advisor():
     """
     Demonstrează Anthropic prompt caching pe system prompt.
@@ -211,4 +218,5 @@ if __name__ == "__main__":
     #test_orchestrator()
     #test_analyst()
     #test_history()
-    test_financial_advisor()
+    #test_financial_advisor()
+    test_intent_classifier()

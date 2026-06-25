@@ -11,6 +11,7 @@ python-docx
 
 # ML / Embeddings
 sentence-transformers
+scikit-learn
 
 # LLM (unul din acestea)
 openai
