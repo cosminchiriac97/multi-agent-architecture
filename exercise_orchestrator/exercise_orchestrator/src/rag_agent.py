@@ -160,7 +160,7 @@ class RAGAgent:
 
         return graph.compile()
 
-    def run(self, query: str, feedback=None) -> RAGAgentState:
+    def run(self, query: str, feedback=None, previous_result=None) -> RAGAgentState:
         """Execută agentul."""
-        initial = RAGAgentState(query=query, feedback=feedback)
+        initial = RAGAgentState(query=query, feedback=feedback, result=previous_result)
         return self.graph.invoke(initial)

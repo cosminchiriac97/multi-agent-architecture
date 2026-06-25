@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
-from models import DocumentChunk, AchizitieDirecta, AnuntInitiere, EMBEDDING_DIM
+from models import DocumentChunk, AchizitieDirecta, AnuntInitiere, ChatMessage, EMBEDDING_DIM
 
 
 class DocumentChunkRepository:
@@ -119,6 +119,30 @@ class AchizitieRepository:
 
     def delete_all(self) -> int:
         return self.session.query(AchizitieDirecta).delete()
+
+
+class ChatHistoryRepository:
+    """Repository pentru ChatMessage (window history)."""
+
+    def __init__(self, session: Session):
+        self.session = session
+
+    def add_message(self, session_id: str, role: str, content: str) -> ChatMessage:
+        msg = ChatMessage(session_id=session_id, role=role, content=content)
+        self.session.add(msg)
+        self.session.flush()
+        return msg
+
+    def get_last_n(self, session_id: str, n: int) -> list[dict]:
+        """Returnează ultimele n mesaje în ordine cronologică."""
+        messages = (
+            self.session.query(ChatMessage)
+            .filter_by(session_id=session_id)
+            .order_by(ChatMessage.created_at.desc())
+            .limit(n)
+            .all()
+        )
+        return [{"role": m.role, "content": m.content} for m in reversed(messages)]
 
 
 class AnuntRepository:

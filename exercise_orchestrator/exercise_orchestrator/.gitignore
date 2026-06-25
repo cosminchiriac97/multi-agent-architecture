@@ -10,5 +10,26 @@ __pycache__/
 # Data (prea mare pentru git)
 # data/*.dump  # decomentează dacă nu vrei dump-ul în git
 
+# Fisiere de date
+*.docx
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.pptx
+*.ppt
+*.odt
+*.ods
+*.odp
+*.json
+*.xml
+*.zip
+*.tar.gz
+*.rar
+
+# Foldere de date
+data/
+__MACOSX/
+
 # Alembic
 *.db

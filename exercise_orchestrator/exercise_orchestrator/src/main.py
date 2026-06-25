@@ -5,7 +5,10 @@ import asyncio
 import logging
 import os
 import sys
+import warnings
 from pathlib import Path
+
+warnings.filterwarnings("ignore")
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -61,11 +64,7 @@ def _get_model_from_env(provider: str | None) -> str | None:
 LLM_PROVIDER = _resolve_provider(os.getenv("LLM_PROVIDER"))
 LLM_MODEL = _get_model_from_env(os.getenv("LLM_PROVIDER"))
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)-8s | %(message)s",
-    datefmt="%H:%M:%S"
-)
+logging.basicConfig(level=logging.CRITICAL)
 
 
 def test_orchestrator():
@@ -91,6 +90,43 @@ def test_orchestrator():
         result = app.invoke(OrchestratorState(query=query))
         print(f"Status: {result['status']}")
         print(f"Answer: {result['answer'][:200]}...")
+
+
+def test_history():
+    """Test Window History - conversație multi-turn cu persistare în Postgres."""
+    import uuid
+
+    print("\n" + "=" * 50)
+    print("TEST: Window History (multi-turn)")
+    print("=" * 50)
+
+    llm = get_llm(provider=LLM_PROVIDER, model=LLM_MODEL)
+    print(f"Using LLM: {LLM_PROVIDER} / {llm.model}")
+
+    orch = Orchestrator(llm=llm)
+    app = orch.build_graph()
+
+    session_id = f"test_{uuid.uuid4().hex[:8]}"
+    print(f"Session ID: {session_id}\n")
+
+    turns = [
+        "Ce limita de credit are DataPro?",
+        "Ce limita de credit are Tech Soft?",
+        "Care are limita mai mare dintre cele doua de mai sus?",
+    ]
+#        "Dar câte facturi au în total?",
+#        "Compară cu DataPro - care are mai mult?"
+    for i, query in enumerate(turns, 1):
+        print(f"--- Turn {i} ---")
+        print(f"User:      {query}")
+        result = app.invoke(OrchestratorState(query=query, session_id=session_id))
+        answer = result["answer"]
+        history = result.get("history", [])
+        print(f"Assistant: {answer[:300]}")
+        print(f"Status:    {result['status']}")
+        print(f"History in state: {len(history)} mesaje")
+        print()
+
 
 
 def test_analyst():
@@ -126,6 +162,53 @@ def test_analyst():
     print(f"Answer: {result['answer'][:200]}...")
 
 
+def test_financial_advisor():
+    """
+    Demonstrează Anthropic prompt caching pe system prompt.
+
+    WITH CACHE:
+      Call 1 → cache_created=X tokens  (system prompt scris în cache)
+      Call 2 → cache_read=X tokens     (system prompt citit din cache)
+
+    WITHOUT CACHE:
+      Fiecare call procesează system prompt de la zero
+    """
+    import time
+    from skillab.llm.providers.anthropic import AnthropicProvider
+    from financial_advisor_agent import FinancialAdvisorAgent
+
+    questions = [
+        "Ce este un ETF și cum funcționează?",
+        "Care sunt riscurile investițiilor în acțiuni individuale?",
+        "Cum îmi diversific un portofoliu cu 10.000 EUR?",
+    ]
+
+    def run_scenario(label: str, use_cache: bool):
+        print(f"\n{'=' * 60}")
+        print(f"SCENARIU: {label}")
+        print("=" * 60)
+
+        llm = AnthropicProvider(model=LLM_MODEL, verbose_cache=True, use_cache=use_cache, max_tokens=300)
+        agent = FinancialAdvisorAgent(llm=llm)
+        total_time = 0.0
+
+        for i, question in enumerate(questions, 1):
+            print(f"\n[Call {i}] {question}")
+            start = time.time()
+            answer = agent.chat(question)
+            elapsed = time.time() - start
+            total_time += elapsed
+            print(f"Răspuns: {answer[:150]}...")
+            print(f"Timp:    {elapsed:.2f}s")
+
+        print(f"\nTimp total: {total_time:.2f}s")
+
+    run_scenario("CU CACHE (cache_control: ephemeral)", use_cache=True)
+    run_scenario("FĂRĂ CACHE", use_cache=False)
+
+
 if __name__ == "__main__":
     #test_orchestrator()
-    test_analyst()  # uncomment după ce ai schema JSON
+    #test_analyst()
+    #test_history()
+    test_financial_advisor()

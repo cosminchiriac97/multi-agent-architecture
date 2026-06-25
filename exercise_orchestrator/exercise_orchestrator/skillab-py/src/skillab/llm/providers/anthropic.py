@@ -23,9 +23,12 @@ class AnthropicProvider(LLMProvider):
         ANTHROPIC_MODEL: Optional model override (default: claude-sonnet-4-20250514)
     """
 
-    def __init__(self, model: Optional[str] = None, temperature: float = 0.0):
+    def __init__(self, model: Optional[str] = None, temperature: float = 0.0, verbose_cache: bool = False, use_cache: bool = True, max_tokens: int = 1024):
         model = model or os.getenv("ANTHROPIC_MODEL")
         super().__init__(model=model, temperature=temperature)
+        self.verbose_cache = verbose_cache
+        self.use_cache = use_cache
+        self.max_tokens = max_tokens
 
     @property
     def name(self) -> str:
@@ -50,59 +53,77 @@ class AnthropicProvider(LLMProvider):
                     raise ImportError("anthropic package required. Install: pip install anthropic")
         return self._client
 
-    def _prepare_messages(self, messages: list[Message]) -> tuple[str, list[dict]]:
+    def _prepare_messages(self, messages: list[Message]) -> tuple[list[dict], list[dict]]:
         """
         Extract system message and format remaining messages.
 
-        Anthropic API expects:
-        - system: str (separate parameter)
-        - messages: list[{role, content}] (user/assistant only)
+        System prompt gets cache_control: ephemeral so it's reused across calls.
 
         Returns:
-            (system_text, formatted_messages)
+            (system_blocks, formatted_messages)
         """
-        system = ""
+        system_text = ""
         formatted = []
 
         for msg in messages:
             role = msg.get("role", "user")
             content = msg.get("content", "")
-
             if role == "system":
-                system = content
+                system_text = content
             else:
                 formatted.append({"role": role, "content": content})
 
-        return system, formatted
+        system_blocks = []
+        if system_text:
+            block = {"type": "text", "text": system_text}
+            if self.use_cache:
+                block["cache_control"] = {"type": "ephemeral"}
+            system_blocks = [block]
+
+        return system_blocks, formatted
+
+    def _log_cache_stats(self, usage) -> None:
+        if not self.verbose_cache:
+            return
+        cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
+        cache_created = getattr(usage, "cache_creation_input_tokens", 0) or 0
+        input_tokens = getattr(usage, "input_tokens", 0) or 0
+        output_tokens = getattr(usage, "output_tokens", 0) or 0
+        print(
+            f"[CACHE] input={input_tokens} | output={output_tokens} | "
+            f"cache_created={cache_created} | cache_read={cache_read} | "
+            f"saved={cache_read} tokens"
+        )
 
     async def generate(self, messages: list[Message]) -> str:
-        """Generate complete response."""
+        """Generate complete response with prompt caching on system prompt."""
         client = self._get_client()
-        system, msgs = self._prepare_messages(messages)
+        system_blocks, msgs = self._prepare_messages(messages)
 
-        logger.debug(f"Anthropic generate: {len(msgs)} messages, system={bool(system)}")
+        logger.debug(f"Anthropic generate: {len(msgs)} messages, system={bool(system_blocks)}")
 
         response = await client.messages.create(
             model=self.model,
-            max_tokens=4096,
-            system=system if system else [],
+            max_tokens=self.max_tokens,
+            system=system_blocks if system_blocks else [],
             messages=msgs,
             temperature=self.temperature,
         )
 
+        self._log_cache_stats(response.usage)
         return response.content[0].text
 
     async def stream(self, messages: list[Message]) -> AsyncIterator[str]:
         """Stream response chunks."""
         client = self._get_client()
-        system, msgs = self._prepare_messages(messages)
+        system_blocks, msgs = self._prepare_messages(messages)
 
-        logger.debug(f"Anthropic stream: {len(msgs)} messages, system={bool(system)}")
+        logger.debug(f"Anthropic stream: {len(msgs)} messages, system={bool(system_blocks)}")
 
         async with client.messages.stream(
             model=self.model,
             max_tokens=4096,
-            system=system if system else [],
+            system=system_blocks if system_blocks else [],
             messages=msgs,
             temperature=self.temperature,
         ) as stream:

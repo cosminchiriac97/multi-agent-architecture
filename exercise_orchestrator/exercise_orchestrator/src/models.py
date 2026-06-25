@@ -60,6 +60,17 @@ class AchizitieDirecta(Base):
     cpv_code = Column(String(200))
 
 
+class ChatMessage(Base):
+    """Mesaj din istoricul conversației (window history)."""
+    __tablename__ = "chat_history"
+
+    id = Column(Integer, primary_key=True)
+    session_id = Column(String(255), nullable=False, index=True)
+    role = Column(String(50), nullable=False)  # "user" or "assistant"
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class AnuntInitiere(Base):
     """Anunț inițiere licitație."""
     __tablename__ = "anunturi_initiere"

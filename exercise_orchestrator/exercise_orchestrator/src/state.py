@@ -43,7 +43,9 @@ class OrchestratorFeedback(BaseModel):
 
 class OrchestratorState(BaseModel):
     """State pentru Orchestrator."""
+    session_id: str = "default"                     # identificator sesiune (pentru history)
     query: str                                      # întrebarea originală
+    history: list[dict] = Field(default_factory=list)  # ultimele N mesaje (window)
     rag_result: RAGSearchResult | None = None       # chunks de la RAG Agent
     feedback: OrchestratorFeedback | None = None    # evaluarea orchestratorului
     iteration: int = 0
