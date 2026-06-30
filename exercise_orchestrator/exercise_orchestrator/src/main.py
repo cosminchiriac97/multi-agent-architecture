@@ -66,7 +66,6 @@ LLM_MODEL = _get_model_from_env(os.getenv("LLM_PROVIDER"))
 
 logging.basicConfig(level=logging.CRITICAL)
 
-
 def test_orchestrator():
     """Test Orchestrator + RAG."""
     print("\n" + "=" * 50)
@@ -90,7 +89,6 @@ def test_orchestrator():
         result = app.invoke(OrchestratorState(query=query))
         print(f"Status: {result['status']}")
         print(f"Answer: {result['answer'][:200]}...")
-
 
 def test_history():
     """Test Window History - conversație multi-turn cu persistare în Postgres."""
@@ -127,8 +125,6 @@ def test_history():
         print(f"History in state: {len(history)} mesaje")
         print()
 
-
-
 def test_analyst():
     """Test Analyst + NL2SQL."""
     print("\n" + "=" * 50)
@@ -161,13 +157,11 @@ def test_analyst():
     print(f"Status: {result['status']}")
     print(f"Answer: {result['answer'][:200]}...")
 
-
 def test_intent_classifier():
     """Test Intent Classifier: sklearn vs LLM."""
     from intent_classifier import compare
     llm = get_llm(provider=LLM_PROVIDER, model=LLM_MODEL)
     compare(llm=llm)
-
 
 def test_financial_advisor():
     """
@@ -212,7 +206,6 @@ def test_financial_advisor():
 
     run_scenario("CU CACHE (cache_control: ephemeral)", use_cache=True)
     run_scenario("FĂRĂ CACHE", use_cache=False)
-
 
 if __name__ == "__main__":
     #test_orchestrator()

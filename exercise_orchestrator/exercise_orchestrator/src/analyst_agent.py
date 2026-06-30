@@ -297,6 +297,11 @@ class AnalystAgent:
         return graph.compile()
 
     def chat(self, question: str) -> AnalystState:
-        """Execută agentul."""
+        """Execută agentul (sync)."""
         initial = AnalystState(question=question)
         return self.graph.invoke(initial)
+
+    async def achat(self, question: str) -> AnalystState:
+        """Execută agentul (async) — folosit din contexte deja async (ex: MCP server)."""
+        initial = AnalystState(question=question)
+        return await self.graph.ainvoke(initial)

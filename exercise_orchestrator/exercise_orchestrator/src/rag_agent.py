@@ -161,6 +161,11 @@ class RAGAgent:
         return graph.compile()
 
     def run(self, query: str, feedback=None, previous_result=None) -> RAGAgentState:
-        """Execută agentul."""
+        """Execută agentul (sync)."""
         initial = RAGAgentState(query=query, feedback=feedback, result=previous_result)
         return self.graph.invoke(initial)
+
+    async def arun(self, query: str, feedback=None, previous_result=None) -> RAGAgentState:
+        """Execută agentul (async)."""
+        initial = RAGAgentState(query=query, feedback=feedback, result=previous_result)
+        return await self.graph.ainvoke(initial)

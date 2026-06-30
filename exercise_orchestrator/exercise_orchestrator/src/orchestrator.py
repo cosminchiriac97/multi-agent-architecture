@@ -90,17 +90,16 @@ class Orchestrator:
         ]
         return {"history": updated[-self.config.history_window:]}
 
-    def node_call_rag(self, state: OrchestratorState) -> dict:
+    async def node_call_rag(self, state: OrchestratorState) -> dict:
         """Apelează RAG Agent pentru căutare. COMPLET - nu modifica."""
         logger.info(f"[CALL_RAG] iter {state.iteration + 1}")
 
-        # Apelează RAG Agent cu query și feedback (dacă există)
-        rag_result = self.rag.run(
+        rag_result = await self.rag.arun(
             query=state.query,
             feedback=state.feedback,
             previous_result=state.rag_result,
         )
-        
+
         return {
             "rag_result": rag_result["result"],
             "iteration": state.iteration + 1,
@@ -222,21 +221,21 @@ class Orchestrator:
         """
         graph = StateGraph(OrchestratorState)
 
-        graph.add_node("load_history", self.node_load_history)
+        #graph.add_node("load_history", self.node_load_history)
         graph.add_node("call_rag", self.node_call_rag)
         graph.add_node("evaluate", self.node_evaluate)
         graph.add_node("answer", self.node_answer)
         graph.add_node("save_history", self.node_save_history)
 
-        graph.add_edge(START, "load_history")
-        graph.add_edge("load_history", "call_rag")
+        #graph.add_edge(START, "load_history")
+        graph.add_edge(START, "call_rag")
         graph.add_edge("call_rag", "evaluate")
         graph.add_conditional_edges(
             "evaluate",
             self._should_continue,
             {"call_rag": "call_rag", "answer": "answer"}
         )
-        graph.add_edge("answer", "save_history")
-        graph.add_edge("save_history", END)
+        graph.add_edge("answer", END)
+        #graph.add_edge("save_history", )
 
         return graph.compile()

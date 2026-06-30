@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "multi-agent-server": {
+      "command": "C:/Users/cosmin/AppData/Local/Programs/Python/Python310/python.exe",
+      "args": [
+        "d:/Teme AI/multi-agent-architecture/exercise_orchestrator/exercise_orchestrator/src/server.py"
+      ]
+    }
+  }
+}
